@@ -1,0 +1,19 @@
+/* Standalone articles: preserve the horizontal photo rails and their controls. */
+*, *::before, *::after { box-sizing: border-box; }
+body { min-width: 0; overflow-wrap: anywhere; }
+img, video, iframe { max-width: 100%; }
+main, section, article, figure, .wrap, .hotel-body, .experience-body { min-width: 0; }
+a, p, li, h1, h2, h3, td, th { overflow-wrap: anywhere; }
+.table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+button, .btn { min-height: 44px; }
+@media(max-width: 1000px) {
+  .wrap { width: calc(100% - 40px); }
+}
+@media(max-width: 650px) {
+  .wrap { width: calc(100% - 32px); }
+  h1 { font-size: clamp(30px, 8vw, 42px); }
+  .rail { max-width: 100%; overscroll-behavior-x: contain; }
+  .rail > * { max-width: calc(100vw - 48px); }
+  .rail-footer { flex-wrap: wrap; }
+  .btn { max-width: 100%; white-space: normal; line-height: 1.5; text-align: center; }
+}

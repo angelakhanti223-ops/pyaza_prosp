@@ -1,3 +1,4 @@
+import styles from "./article.module.css";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -512,7 +513,7 @@ export default async function ArticlePage({ params }: Props) {
   };
 
   return (
-    <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
+    <article data-responsive-article="v1" className={`${styles.page} mx-auto`}>
       <ArticleReadTracker slug={article.slug} />
       <script
         type="application/ld+json"
@@ -533,8 +534,8 @@ export default async function ArticlePage({ params }: Props) {
         )}
       </nav>
 
-      <h1 className="text-2xl font-bold text-navy sm:text-3xl">{article.title}</h1>
-      <div className="mt-3 flex items-center justify-between">
+      <h1 className={`${styles.title} font-bold text-navy`}>{article.title}</h1>
+      <div className={styles.meta}>
         <p className="text-xs text-foreground/40">
           {new Date(article.published_at).toLocaleDateString("ru-RU")}
         </p>
@@ -546,7 +547,7 @@ export default async function ArticlePage({ params }: Props) {
       ) : (
         image && !isPhuketBeachesArticle && (
           <div className="relative mt-6 aspect-[16/9] overflow-hidden rounded-2xl">
-            <Image src={image} alt={article.title} fill sizes="768px" className="object-cover" unoptimized priority />
+            <Image src={image} alt={article.title} fill sizes="(max-width: 1040px) calc(100vw - 32px), 960px" className="object-cover" unoptimized priority />
           </div>
         )
       )}
@@ -564,10 +565,10 @@ export default async function ArticlePage({ params }: Props) {
       )}
 
       {isPhuketBeachesArticle ? (
-        <PhuketBeachesArticle content={article.content} />
+        <div className={styles.content}><PhuketBeachesArticle content={article.content} /></div>
       ) : (
         <div
-          className="prose prose-sm mt-8 max-w-none text-foreground/80 prose-headings:text-navy prose-a:text-blue"
+          className={`${styles.content} prose mt-8 max-w-none text-foreground/80 prose-headings:text-navy prose-a:text-blue`}
           dangerouslySetInnerHTML={{ __html: article.content }}
         />
       )}

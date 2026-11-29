@@ -1,3 +1,4 @@
+import styles from "../[slug]/article.module.css";
 import type { Metadata } from "next";
 import Link from "next/link";
 import ShareButtons from "@/components/blog/ShareButtons";
@@ -64,7 +65,7 @@ export default function SkiSlopeArticlePage() {
   };
 
   return (
-    <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
+    <article className={`${styles.page} mx-auto`} data-responsive-article="v1">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       <nav className="mb-4 text-xs text-foreground/40">
@@ -72,10 +73,10 @@ export default function SkiSlopeArticlePage() {
         {" / "}Советы туристам
       </nav>
 
-      <h1 className="text-2xl font-bold text-navy sm:text-3xl">
+      <h1 className={`${styles.title} font-bold text-navy`}>
         Какие горы и какой склон вам подойдут?
       </h1>
-      <div className="mt-3 flex items-center justify-between">
+      <div className={styles.meta}>
         <p className="text-xs text-foreground/40">03.10.2026</p>
         <ShareButtons url={PAGE_URL} title="Какие горы и какой склон вам подойдут?" />
       </div>

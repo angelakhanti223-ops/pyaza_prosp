@@ -16,14 +16,14 @@ export default function ShareButtons({ url, title }: { url: string; title: strin
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <span className="text-xs text-foreground/50">Поделиться:</span>
       <a
         href={vkUrl}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Поделиться ВКонтакте"
-        className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-light text-blue hover:bg-blue hover:text-white"
+        className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-light text-blue hover:bg-blue hover:text-white"
       >
         <span className="text-[11px] font-bold">VK</span>
       </a>
@@ -32,7 +32,7 @@ export default function ShareButtons({ url, title }: { url: string; title: strin
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Поделиться в Telegram"
-        className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-light text-blue hover:bg-blue hover:text-white"
+        className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-light text-blue hover:bg-blue hover:text-white"
       >
         <Send size={14} />
       </a>
@@ -40,7 +40,7 @@ export default function ShareButtons({ url, title }: { url: string; title: strin
         type="button"
         onClick={handleCopy}
         aria-label="Скопировать ссылку"
-        className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-light text-blue hover:bg-blue hover:text-white"
+        className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-light text-blue hover:bg-blue hover:text-white"
       >
         <Link2 size={14} />
       </button>
