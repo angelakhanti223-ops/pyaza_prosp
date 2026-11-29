@@ -13,6 +13,15 @@ from django.utils import timezone
 BUNDLE = Path(__file__).resolve().parent.parent / 'editorial' / 'maldives_20261129'
 
 
+def existing_or_create(model, database, name, slug):
+    """Both name and slug are unique; preserve existing editorial references."""
+    objects = model.objects.using(database)
+    existing = objects.filter(name=name).first() or objects.filter(slug=slug).first()
+    if existing is not None:
+        return existing
+    return objects.get_or_create(name=name, defaults={'slug': slug})[0]
+
+
 def publish_article(apps, schema_editor):
     database = schema_editor.connection.alias
     Article = apps.get_model('articles', 'Article')
@@ -45,9 +54,7 @@ def publish_article(apps, schema_editor):
     if '__MALDIVES_MEDIA__' in content:
         raise ValueError('Maldives article contains an unresolved photograph URL')
 
-    category, _ = Category.objects.using(database).get_or_create(
-        slug='sovety-turistam', defaults={'name': 'Советы туристам'},
-    )
+    category = existing_or_create(Category, database, 'Советы туристам', 'sovety-turistam')
     article = Article.objects.using(database).create(
         slug=manifest['slug'], title=manifest['title'],
         excerpt=manifest['excerpt'], content=content,
@@ -62,7 +69,7 @@ def publish_article(apps, schema_editor):
         ('Noku Maldives', 'noku-maldives'), ('Sun Siyam Iru Veli', 'sun-siyam-iru-veli'),
         ('Cinnamon Velifushi', 'cinnamon-velifushi'),
     ]:
-        tag, _ = Tag.objects.using(database).get_or_create(slug=slug, defaults={'name': name})
+        tag = existing_or_create(Tag, database, name, slug)
         article.tags.add(tag)
 
 
