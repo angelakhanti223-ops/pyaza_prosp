@@ -395,3 +395,16 @@ class LeadAttachment(models.Model):
 
     def __str__(self):
         return self.file.name
+
+
+class DailyOfficeProgress(models.Model):
+    """Progress of a shared office routine; each day has independent records."""
+    date = models.DateField(db_index=True)
+    code = models.CharField(max_length=32)
+    progress = models.PositiveSmallIntegerField(default=0)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['date', 'code'], name='unique_daily_office_progress')]
+        ordering = ['date', 'code']
