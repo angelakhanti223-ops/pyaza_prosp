@@ -12,6 +12,7 @@ import {
 } from "@/lib/dashboardApi";
 import { listManagers, type CrmUser } from "@/lib/crmApi";
 import { useCrmAuth } from "@/components/crm/CrmAuthProvider";
+import OfficeGoalsPanel from "@/components/crm/OfficeGoalsPanel";
 import DailyOfficeRoutine from "@/components/dashboard/DailyOfficeRoutine";
 import OfficeWorkCalendar from "@/components/dashboard/OfficeWorkCalendar";
 import JourneyBanner from "@/components/dashboard/JourneyBanner";
@@ -224,7 +225,7 @@ export default function CrmDashboardPage() {
         </div>
       )}
 
-      <div className="mb-6 grid gap-6"><OfficeWorkCalendar /><DailyOfficeRoutine /></div>
+      <div className="mb-6 grid gap-6">{isHead && <OfficeGoalsPanel />}<OfficeWorkCalendar /><DailyOfficeRoutine /></div>
 
       {loading || !data ? (
         <p className="text-sm text-foreground/50">Загрузка…</p>

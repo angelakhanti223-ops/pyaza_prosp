@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BookOpen, Check, ChevronRight, FileText, Flower2, Landmark, Newspaper, Sparkles, Target, TrendingUp } from "lucide-react";
 import type { OfficeGoalActivity, OfficeGoalsData } from "@/lib/officeGoalsApi";
 import type { ManagementDashboardData } from "@/lib/managementDashboardApi";
@@ -56,7 +57,7 @@ export type OfficeGoalsBoardProps = {
 };
 
 export default function OfficeGoalsBoard(p: OfficeGoalsBoardProps) {
-  const g = p.goals; const target = g?.targets; const period = p.month === 10 ? "Октябрь 2026" : "Ноябрь 2026";
+  const g = p.goals; const target = g?.targets; const period = `${({10: "Октябрь", 11: "Ноябрь", 12: "Декабрь"} as Record<number, string>)[p.month]} 2026`;
   const activities = g?.activities.filter(a => a.category !== "operators") ?? [];
   const articles = activities.filter(a => a.id.startsWith("article-"));
   const cards = activities.filter(a => a.id.startsWith("card-"));
@@ -68,9 +69,9 @@ export default function OfficeGoalsBoard(p: OfficeGoalsBoardProps) {
   return <div className="-m-2 rounded-[32px] bg-[#F8FAFD] p-3 text-slate-700 sm:p-5">
     <header className="relative overflow-hidden rounded-[28px] border border-white bg-gradient-to-r from-[#EEF5FF] via-[#FBFAFE] to-[#FFF3E9] p-6 sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-5"><div><div className="mb-3 inline-flex items-center gap-2 text-xs font-medium text-[#788BA5]"><Sparkles size={15} /> Слетать.ру · команда в Пензе</div><h1 className="text-3xl font-semibold tracking-tight text-[#34445F] sm:text-4xl">Цели команды</h1><p className="mt-2 text-sm text-[#8896AA]">{period}{g ? ` · ${done} из ${activities.length} задач отмечено` : ""}</p></div>
-        <div role="group" aria-label="Месяц целей" className="inline-flex rounded-2xl border border-white bg-white/60 p-1">{[10, 11].map(month => <button key={month} type="button" disabled={p.saving} aria-pressed={p.month === month} onClick={() => p.onMonth(month)} className={`rounded-xl px-4 py-2.5 text-sm transition-colors ${p.month === month ? "bg-white font-semibold text-[#557EAF] shadow-sm" : "text-slate-400 hover:text-slate-600"}`}>{month === 10 ? "Октябрь" : "Ноябрь"}</button>)}</div>
+        <div role="group" aria-label="Месяц целей" className="inline-flex rounded-2xl border border-white bg-white/60 p-1">{[10, 11, 12].map(month => <button key={month} type="button" disabled={p.saving} aria-pressed={p.month === month} onClick={() => p.onMonth(month)} className={`rounded-xl px-4 py-2.5 text-sm transition-colors ${p.month === month ? "bg-white font-semibold text-[#557EAF] shadow-sm" : "text-slate-400 hover:text-slate-600"}`}>{({10: "Октябрь", 11: "Ноябрь", 12: "Декабрь"} as Record<number, string>)[month]}</button>)}</div>
       </div>
-      <div className="mt-6 flex flex-wrap gap-4 text-xs text-[#8493A9]"><a href="/crm/dashboard" className="inline-flex items-center gap-1 hover:text-slate-700">График смен <ChevronRight size={13} /></a><a href="/crm/management-dashboard" className="inline-flex items-center gap-1 hover:text-slate-700">Все показатели <ChevronRight size={13} /></a><span className="ml-auto inline-flex items-center gap-1.5" role="status" aria-live="polite">{p.saving ? "Сохраняем…" : p.saveMessage}</span></div>
+      <div className="mt-6 flex flex-wrap gap-4 text-xs text-[#8493A9]"><Link href="/crm/dashboard" className="inline-flex items-center gap-1 hover:text-slate-700">График смен <ChevronRight size={13} /></Link><Link href="/crm/management-dashboard" className="inline-flex items-center gap-1 hover:text-slate-700">Все показатели <ChevronRight size={13} /></Link><span className="ml-auto inline-flex items-center gap-1.5" role="status" aria-live="polite">{p.saving ? "Сохраняем…" : p.saveMessage}</span></div>
     </header>
     {p.error && <div role="alert" className="mt-4 rounded-2xl border border-rose-100 bg-rose-50 px-5 py-4 text-sm text-rose-700">{p.error}<button type="button" onClick={p.onRetry} className="ml-3 underline">Обновить</button></div>}
     {p.loading && !g && <div role="status" className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">{[1,2,3,4,5].map(i => <div key={i} className="h-44 animate-pulse rounded-3xl bg-white" />)}<span className="sr-only">Загружаем цели и показатели</span></div>}
@@ -90,7 +91,7 @@ export default function OfficeGoalsBoard(p: OfficeGoalsBoardProps) {
       })}</div><p className="mt-2 text-[11px] leading-5 text-slate-400">Первое бронирование в выбранном месяце, без отменённых заявок. Эти суммы входят в общий оборот. Валютные заявки пересчитываются по сохранённому курсу оплаты.</p></section>}
       <div className="mb-3 mt-7 flex items-center gap-2 text-sm font-semibold text-slate-600"><Check size={17} className="text-[#8CAACE]" /> Задачи месяца <span className="ml-auto text-xs font-normal text-slate-400">Отметки сохраняются</span></div>
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Checklist title="Статьи на сайт" caption="Пять публикаций за месяц" icon={<Newspaper size={19} />} goals={articles} tone="blue" {...checkboxProps} compact><a href="/crm/articles" className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[#7E9EC5]">Открыть статьи <ChevronRight size={13} /></a></Checklist>
+        <Checklist title="Статьи на сайт" caption="Пять публикаций за месяц" icon={<Newspaper size={19} />} goals={articles} tone="blue" {...checkboxProps} compact><Link href="/crm/articles" className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[#7E9EC5]">Открыть статьи <ChevronRight size={13} /></Link></Checklist>
         <Checklist title="Изучаем направления" caption="Личная экспертность команды" icon={<BookOpen size={19} />} goals={learning} tone="green" {...checkboxProps} />
         <Checklist title="Развитие офиса" icon={<Flower2 size={19} />} goals={office} tone="peach" {...checkboxProps} />
         <Checklist title="Готовимся к рекламному туру" caption="Визитки на английском" icon={<FileText size={19} />} goals={cards} tone="violet" {...checkboxProps} compact />
