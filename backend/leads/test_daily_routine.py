@@ -55,3 +55,30 @@ class DecemberRosterTests(TestCase):
             if day==20:expected=elena
             self.assertEqual(WorkShift.objects.get(date=date(2026,12,day)).manager_id,expected.pk)
         self.assertEqual(WorkShift.objects.get(date=date(2026,11,30)).manager_id,elena.pk)
+
+class DecemberGoalsTests(TestCase):
+    def test_targets_copied_but_facts_and_checks_are_not(self):
+        from .models import OfficeGoals
+        Goals=OfficeGoals
+        Goals.objects.filter(year=2026,month=12).delete()
+        november=Goals.objects.get(year=2026,month=11)
+        november.commission_receipts_actual=12345
+        november.save()
+        migration=import_module('leads.migrations.0031_seed_december_2026_office_goals')
+        editor=SimpleNamespace(connection=SimpleNamespace(alias='default'))
+        migration.seed(apps,editor)
+        december=Goals.objects.get(year=2026,month=12)
+        for field in migration.TARGETS:
+            self.assertEqual(getattr(december,field),getattr(november,field))
+        self.assertIsNone(december.commission_receipts_actual)
+        self.assertTrue(all(not a['completed'] for a in december.activities))
+        self.assertTrue(all('декабре' in a['target'] for a in december.activities))
+        december.commission_receipts_target=333333
+        december.activities[0]['completed']=True
+        december.save()
+        migration.seed(apps,editor)
+        december.refresh_from_db()
+        self.assertEqual(december.commission_receipts_target,333333)
+        self.assertTrue(december.activities[0]['completed'])
+        november.refresh_from_db()
+        self.assertEqual(november.commission_receipts_actual,12345)
