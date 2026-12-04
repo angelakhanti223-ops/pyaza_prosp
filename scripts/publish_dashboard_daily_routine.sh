@@ -17,7 +17,7 @@ docker compose -f "$COMPOSE_FILE" exec -T backend python manage.py shell <<'PY'
 from datetime import date
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIRequestFactory, force_authenticate
-from leads.models import DailyOfficeProgress, WorkShift, OfficeGoals
+from leads.models import DailyOfficeProgress, WorkShift, OfficeGoals, MonthlyPlan
 from leads.daily_routine import DailyRoutineView
 shifts = WorkShift.objects.filter(date__year=2026,date__month=12)
 assert shifts.count()==31, 'Декабрьский график не заполнен; проверьте учетные записи Елены и Екатерины'
@@ -31,6 +31,7 @@ response=DailyRoutineView.as_view()(request)
 assert response.status_code==200 and len(response.data['tasks'])==4
 assert response.data['tasks'][3]['target']==3
 assert OfficeGoals.objects.filter(year=2026, month=12).exists(), 'Не найден план декабря'
+assert MonthlyPlan.objects.filter(year=2026, month=12).exists(), 'Не найдены персональные планы декабря'
 print('Проверено: план декабря, график на 31 день, замены 12 и 20 декабря, четыре ежедневные задачи.')
 PY
 for attempt in $(seq 1 20); do

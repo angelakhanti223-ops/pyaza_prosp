@@ -82,3 +82,28 @@ class DecemberGoalsTests(TestCase):
         self.assertTrue(december.activities[0]['completed'])
         november.refresh_from_db()
         self.assertEqual(november.commission_receipts_actual,12345)
+
+class DecemberPersonalPlansTests(TestCase):
+    def test_existing_settings_continue_without_overwriting_manual_december(self):
+        from decimal import Decimal
+        from .models import MonthlyPlan
+        User=get_user_model()
+        manager=User.objects.create_user(username='personal-plan',role='manager')
+        MonthlyPlan.objects.create(manager=manager,year=2026,month=11,base_salary=30000,bonus_percent=0)
+        migration=import_module('leads.migrations.0032_restore_december_personal_plans')
+        editor=SimpleNamespace(connection=SimpleNamespace(alias='default'))
+        migration.seed(apps,editor)
+        december=MonthlyPlan.objects.get(manager=manager,year=2026,month=12)
+        self.assertEqual(december.base_salary,Decimal('30000'))
+        self.assertEqual(december.bonus_percent,0)
+        december.base_salary=31000
+        december.save()
+        migration.seed(apps,editor)
+        december.refresh_from_db()
+        self.assertEqual(december.base_salary,31000)
+        self.client.force_login(manager)
+        response=self.client.get('/api/crm/plan/',{'year':2026,'month':12})
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(len(response.json()['rows']),1)
+        self.assertEqual(response.json()['rows'][0]['actual'],0)
+        self.assertEqual(response.json()['rows'][0]['salary'],31000)

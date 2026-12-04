@@ -12,6 +12,7 @@ import {
 } from "@/lib/dashboardApi";
 import { listManagers, type CrmUser } from "@/lib/crmApi";
 import { useCrmAuth } from "@/components/crm/CrmAuthProvider";
+import {moscowToday} from "@/lib/dailyRoutineApi";
 import OfficeGoalsPanel from "@/components/crm/OfficeGoalsPanel";
 import DailyOfficeRoutine from "@/components/dashboard/DailyOfficeRoutine";
 import OfficeWorkCalendar from "@/components/dashboard/OfficeWorkCalendar";
@@ -43,6 +44,8 @@ export default function CrmDashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [plan, setPlan] = useState<PlanData | null>(null);
+  const [planError, setPlanError] = useState("");
+  const [planRetry, setPlanRetry] = useState(0);
   const [summary, setSummary] = useState<WorkSummaryData | null>(null);
 
   useEffect(() => {
@@ -54,10 +57,14 @@ export default function CrmDashboardPage() {
   }, []);
 
   useEffect(() => {
-    if (!data) return;
-    const monthParams = { year: data.period.year, month: data.period.month };
-    fetchPlan(monthParams).then(setPlan);
-  }, [data?.period.year, data?.period.month]);
+    let active = true;
+    const [year, month] = moscowToday().slice(0, 7).split("-").map(Number);
+    const selected = new Date(year, month - (period === "last_month" ? 2 : 1), 1);
+    fetchPlan({year: selected.getFullYear(), month: selected.getMonth()+1})
+      .then(result => {if(active){setPlan(result);setPlanError("");}})
+      .catch(() => {if(active)setPlanError("Не удалось загрузить персональные планы и зарплату.");});
+    return () => {active = false;};
+  }, [period, planRetry]);
 
   useEffect(() => {
     let active = true;
@@ -110,7 +117,7 @@ export default function CrmDashboardPage() {
               {PERIODS.map((p) => (
                 <button
                   key={p.value}
-                  onClick={() => setPeriod(p.value)}
+                  onClick={() => {if(period !== p.value){setPlan(null);setPlanError("");setPeriod(p.value);}}}
                   className={`px-3.5 py-2 ${period === p.value ? "bg-navy text-white" : "text-navy/70 hover:bg-blue-light"}`}
                 >
                   {p.label}
@@ -121,15 +128,18 @@ export default function CrmDashboardPage() {
         </div>
       </JourneyBanner>
 
-      {plan && plan.rows.length > 0 && (
+      {planError && <div role="alert" className="mb-6 rounded-2xl bg-white p-5 text-sm text-red-600">{planError} <button className="underline" onClick={()=>setPlanRetry(n=>n+1)}>Повторить</button></div>}
+      {!plan && !planError && <div role="status" className="mb-6 rounded-2xl bg-white p-5 text-sm text-foreground/60">Загружаем персональные планы и зарплату…</div>}
+      {plan && (
         <div className="mb-6 rounded-2xl border border-black/5 bg-white p-5">
           <h2 className="mb-4 text-sm font-semibold text-navy">
             План на {MONTH_LABELS[plan.month]} {plan.year}
           </h2>
+          {plan.rows.length === 0 && <p className="mb-4 text-sm text-foreground/60">Персональные планы на этот месяц еще не заданы. Общие цели офиса показаны отдельно ниже.</p>}
           <div className="flex flex-col gap-3">
             {plan.rows.map((row) => (
               <div key={row.manager_id}>
-                <div className="flex items-center justify-between text-xs text-foreground/60">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-foreground/60">
                   <span>{row.manager_name}</span>
                   <span>
                     {formatMoney(row.actual)} / {formatMoney(row.target)} · {row.percent}%
@@ -264,7 +274,7 @@ export default function CrmDashboardPage() {
               <div className="flex flex-col gap-3">
                 {data.conversion.map((row) => (
                   <div key={row.status}>
-                    <div className="flex items-center justify-between text-xs text-foreground/60">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-foreground/60">
                       <span>{row.status_display}</span>
                       <span>
                         {row.count} · {row.percent}%
