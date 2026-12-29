@@ -164,16 +164,12 @@ class RealUonAdapter(BaseUonAdapter):
         return response.json().get('reminder', [])
 
     def get_request(self, request_id: str) -> dict | None:
-        # Confirmed against the live API: returns {"request": [{...}]} — a list
-        # with a single item, even for a single-id lookup. There is no bulk list
-        # endpoint in this API at all (GET /{key}/request.json, /deal.json and
-        # /client.json all 404) — U-ON's integration model is webhook-based
-        # (push), not list-based (pull). See UonWebhookView.
+        # Lists of updated IDs are available separately via requests/updated.
         try:
             response = requests.get(f'{self.base_url}/{self.api_key}/request/{request_id}.json', timeout=10)
             response.raise_for_status()
-        except requests.RequestException as exc:
-            raise UonAdapterError(str(exc)) from exc
+        except requests.RequestException:
+            raise UonAdapterError('Не удалось получить заявку U-ON') from None
         items = response.json().get('request', [])
         return items[0] if items else None
 
@@ -346,6 +342,13 @@ def build_request_payload(lead) -> dict:
         'note': lead.initial_comment,
         'source': lead.get_source_display(),
     }
+    if lead.tour_operator_ref_id:
+        from leads.models import UonSupplier
+        partner = UonSupplier.objects.filter(operator_id=lead.tour_operator_ref_id, verified=True).first()
+        if partner and partner.compatible():
+            payload['r_tour_operator_id'] = partner.uon_id
+            if lead.booking_number:
+                payload['r_reservation_number'] = lead.booking_number
     if lead.deal_amount is not None:
         payload['price'] = str(lead.deal_amount)
     return payload
