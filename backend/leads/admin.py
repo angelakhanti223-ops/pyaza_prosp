@@ -12,6 +12,7 @@ from .models import (
     MonthlyPlan,
     OfficeGoals,
     TourOperator,
+    UonSupplier,
     TourOperatorExchangeRate,
     WorkShift,
 )
@@ -65,18 +66,28 @@ class ContactAdmin(admin.ModelAdmin):
 
 @admin.register(Lead)
 class LeadAdmin(admin.ModelAdmin):
+    @admin.display(description='Платежи и чеки')
+    def uon_card(self, obj):
+        from django.conf import settings
+        from django.utils.html import format_html
+        if obj.uon_request_id and obj.uon_request_id.isdecimal():
+            return format_html(
+                '<a href="{}/request_edit_lead.php?r_id={}" target="_blank" rel="noopener noreferrer">Открыть заявку U-ON №{}</a>',
+                settings.UON_CABINET_URL.rstrip('/'), obj.uon_request_id, obj.uon_request_id)
+        return 'Нет связи с заявкой U-ON'
+
     list_display = (
         'name', 'phone', 'status', 'source', 'assigned_manager', 'contact',
         'tour_operator_ref', 'tour_currency', 'payment_exchange_rate', 'created_at',
     )
     list_filter = ('status', 'source', 'direction', 'assigned_manager', 'tour_operator_ref', 'tour_currency', 'preferred_messenger', 'tags')
     search_fields = (
-        'name', 'phone', 'email', 'uon_ticket_id', 'booking_number', 'tour_operator',
+        'name', 'phone', 'email', 'uon_ticket_id', 'uon_request_id', 'booking_number', 'tour_operator',
         'contact__last_name', 'contact__first_name', 'contact__middle_name',
         'contact__phone_primary', 'contact__phone_secondary', 'contact__email_primary',
         'contact__email_secondary', 'contact__vk_profile',
     )
-    readonly_fields = ('created_at', 'updated_at', 'consent_personal_data_at', 'site_application_consents')
+    readonly_fields = ('uon_card', 'created_at', 'updated_at', 'consent_personal_data_at', 'site_application_consents')
     filter_horizontal = ('tags',)
     inlines = [LeadCommentInline, LeadStatusHistoryInline, LeadAttachmentInline]
 
@@ -145,3 +156,18 @@ class WorkShiftAdmin(admin.ModelAdmin):
 class OfficeGoalsAdmin(admin.ModelAdmin):
     list_display = ('year', 'month', 'turnover_target', 'commission_receipts_target', 'commission_receipts_actual')
     list_filter = ('year', 'month')
+
+
+@admin.register(UonSupplier)
+class UonSupplierAdmin(admin.ModelAdmin):
+    list_display = ('uon_id', 'name', 'kind', 'legal_name', 'inn', 'operator', 'verified')
+    list_filter = ('verified', 'kind')
+    search_fields = ('uon_id', 'name', 'legal_name', 'inn', 'ogrn')
+    readonly_fields = ('uon_id', 'type_id', 'kind', 'name', 'legal_name', 'inn', 'ogrn', 'kpp', 'synced_at')
+    autocomplete_fields = ('operator',)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

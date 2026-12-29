@@ -53,7 +53,7 @@ def _parse_uon_date(value):
     if not value or str(value).startswith('0001-01-01'):
         return None
     try:
-        return dt.strptime(value, '%Y-%m-%d %H:%M').date()
+        return dt.fromisoformat(value).date()
     except ValueError:
         logger.warning('U-ON: не удалось разобрать дату %r', value)
         return None
@@ -407,6 +407,10 @@ def sync_uon_request(self, request_id: str):
             'raw_data': data,
         },
     )
+
+    from .reconcile import reconcile
+    state = reconcile(data, apply=not settings.UON_MOCK_MODE)
+    logger.info('U-ON request %s reconciliation: %s', request_id, state)
 
     client_id = _s(data, 'client_id')
     synced_client_ids = set()

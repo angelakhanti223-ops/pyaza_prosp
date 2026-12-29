@@ -408,3 +408,36 @@ class DailyOfficeProgress(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=['date', 'code'], name='unique_daily_office_progress')]
         ordering = ['date', 'code']
+
+class UonSupplier(models.Model):
+    """Партнер в единственном кабинете U-ON. Связь с брендом подтверждает сотрудник."""
+    uon_id = models.CharField('ID партнера U-ON', max_length=64, unique=True)
+    name = models.CharField('Название', max_length=255)
+    legal_name = models.CharField('Юрлицо', max_length=500, blank=True)
+    type_id = models.CharField('ID типа', max_length=64, blank=True)
+    kind = models.CharField('Тип партнера', max_length=255, blank=True)
+    inn = models.CharField('ИНН', max_length=20, blank=True)
+    kpp = models.CharField('КПП', max_length=20, blank=True)
+    ogrn = models.CharField('ОГРН', max_length=20, blank=True)
+    operator = models.OneToOneField(TourOperator, on_delete=models.SET_NULL, null=True,
+                                    blank=True, related_name='uon_supplier', verbose_name='Подтвержденный ТО')
+    verified = models.BooleanField('Сверено с U-ON', default=False)
+    synced_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'партнер U-ON'
+        verbose_name_plural = 'Партнеры U-ON'
+
+    def __str__(self):
+        return f'{self.name} ({self.uon_id})'
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.verified and not self.compatible():
+            raise ValidationError('Проверьте тип, активность оператора, ИНН и ОГРН.')
+
+    def compatible(self):
+        op = self.operator
+        return bool(op and op.is_active and self.kind.strip().casefold() == 'туроператор'
+                    and all(not a or not b or a.strip() == b.strip()
+                            for a, b in [(self.inn, op.inn), (self.ogrn, op.ogrn)]))
