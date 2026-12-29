@@ -68,12 +68,17 @@ class ContactAdmin(admin.ModelAdmin):
 class LeadAdmin(admin.ModelAdmin):
     @admin.display(description='Платежи и чеки')
     def uon_card(self, obj):
-        from django.conf import settings
         from django.utils.html import format_html
-        if obj.uon_request_id and obj.uon_request_id.isdecimal():
-            return format_html(
-                '<a href="{}/request_edit_lead.php?r_id={}" target="_blank" rel="noopener noreferrer">Открыть заявку U-ON №{}</a>',
-                settings.UON_CABINET_URL.rstrip('/'), obj.uon_request_id, obj.uon_request_id)
+        from integrations.models import UonRequestRecord
+        from integrations.reconcile import request_url
+        if obj and obj.uon_request_id:
+            record = UonRequestRecord.objects.filter(uon_id=obj.uon_request_id).first()
+            url = request_url(record) if record else None
+            if url:
+                return format_html(
+                    '<a href="{}" target="_blank" rel="noopener noreferrer">Открыть заявку U-ON №{}</a>',
+                    url, obj.uon_request_id)
+            return 'Нужен системный ID из U-ON'
         return 'Нет связи с заявкой U-ON'
 
     list_display = (

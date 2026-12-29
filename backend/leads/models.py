@@ -436,8 +436,12 @@ class UonSupplier(models.Model):
         if self.verified and not self.compatible():
             raise ValidationError('Проверьте тип, активность оператора, ИНН и ОГРН.')
 
+    @property
+    def is_operator(self):
+        return self.kind.strip().casefold() in {'туроператор', 'туроператоры'}
+
     def compatible(self):
         op = self.operator
-        return bool(op and op.is_active and self.kind.strip().casefold() == 'туроператор'
+        return bool(op and op.is_active and self.is_operator
                     and all(not a or not b or a.strip() == b.strip()
                             for a, b in [(self.inn, op.inn), (self.ogrn, op.ogrn)]))

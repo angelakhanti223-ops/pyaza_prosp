@@ -95,3 +95,32 @@ class ReconcileTests(TestCase):
         self.assertEqual(reconcile(dict(self.data, date_begin='0001-01-01 00:00'), apply=True), 'filled')
         self.lead.refresh_from_db()
         self.assertIsNone(self.lead.departure_date)
+
+    def test_plural_and_other_categories(self):
+        self.partner.kind = 'Туроператоры'
+        self.assertTrue(self.partner.compatible())
+        self.partner.kind = 'Авиакомпании'
+        self.assertFalse(self.partner.compatible())
+
+    @override_settings(UON_CABINET_URL='https://example.test/')
+    def test_link_only_with_system_id(self):
+        from .models import UonRequestRecord
+        from .reconcile import request_url
+        row = UonRequestRecord(uon_id='41', raw_data={'id': 41})
+        self.assertIsNone(request_url(row))
+        row.raw_data.update(id_system=57)
+        self.assertEqual(request_url(row), 'https://example.test/request_edit.php?r_id=57')
+        row.raw_data.update(id=42)
+        self.assertIsNone(request_url(row))
+
+    def test_two_requests_one_booking(self):
+        from .models import UonRequestRecord
+        UonRequestRecord.objects.create(uon_id='50', reservation_number='0005',
+                                        raw_data={'id':50, 'supplier_id':'7'})
+        self.assertEqual(reconcile(self.data, apply=True), 'possible_duplicate')
+        self.lead.refresh_from_db()
+        self.assertFalse(self.lead.booking_number)
+
+    def test_multiple_booking_numbers(self):
+        self.assertEqual(reconcile(dict(self.data, reservation_number='123,456'), apply=True),
+                         'multiple_bookings')

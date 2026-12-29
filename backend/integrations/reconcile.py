@@ -23,6 +23,14 @@ def reconcile(data, *, apply=False):
     lead = rows[0]
     sid = clean(data.get('supplier_id'))
     booking = clean(data.get('reservation_number'))
+    if ',' in booking:
+        return 'multiple_bookings'
+    if sid and booking:
+        from .models import UonRequestRecord
+        others = UonRequestRecord.objects.filter(reservation_number=booking).exclude(uon_id=rid)
+        if any(clean((raw or {}).get('supplier_id')) == sid
+               for raw in others.values_list('raw_data', flat=True) if isinstance(raw, dict)):
+            return 'possible_duplicate'
     if len(booking) > 100 or (booking and lead.booking_number and lead.booking_number != booking):
         return 'booking_conflict'
     supplier = UonSupplier.objects.select_for_update().filter(uon_id=sid, verified=True).first()
@@ -64,3 +72,14 @@ def reconcile(data, *, apply=False):
     # Never trigger outbound integration or create follow-up tasks for a backfill.
     Lead.objects.filter(pk=lead.pk).update(updated_at=now(), **changes)
     return 'filled'
+
+
+def request_url(record):
+    from django.conf import settings
+    raw = record.raw_data
+    if not isinstance(raw, dict) or clean(raw.get('id')) != record.uon_id:
+        return None
+    system_id = clean(raw.get('id_system'))
+    if not system_id.isascii() or not system_id.isdecimal() or not system_id.strip('0'):
+        return None
+    return f"{settings.UON_CABINET_URL.rstrip('/')}/request_edit.php?r_id={system_id}"

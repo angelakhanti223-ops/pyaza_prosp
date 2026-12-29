@@ -64,7 +64,7 @@ def catalog(items, apply):
         for key, value in fields.items():
             setattr(row, key, value)
         row.full_clean()
-        if row.kind.casefold() == 'туроператор' and not row.verified:
+        if row.is_operator and not row.verified:
             matches = TourOperator.objects.filter(inn=row.inn, is_active=True) if row.inn else None
             totals['unique_inn_candidate' if matches is not None and matches.count() == 1
                    else 'review'] += 1
